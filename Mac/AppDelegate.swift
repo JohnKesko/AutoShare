@@ -11,7 +11,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.servicesProvider = self
+        if AppLocation.needsMove() {
+            offerToMove()
+        }
         updater.checkEveryDay()
+        noticeUpdate()
         showWindow()
     }
 
@@ -44,6 +48,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func send(_ files: [URL]) {
+        updater.wasJustUpdated = false
         server.share(files)
         showWindow()
     }
@@ -66,10 +71,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func installUpdate() {
+        if AppLocation.needsMove() {
+            offerToMove()
+            return
+        }
         guard server.items.isEmpty else {
             showMessage("AutoShare is sharing right now", "Stop sharing, then update.")
             return
         }
+        guard userWantsUpdate() else { return }
+        showWindow()    // Shows that the update is in progress.
         Task {
             do {
                 try await updater.install()
@@ -82,6 +93,41 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             } catch {
                 showMessage("Couldn't update AutoShare", error.localizedDescription)
             }
+        }
+    }
+
+    private func userWantsUpdate() -> Bool {
+        let alert = NSAlert()
+        alert.messageText = "Update to version \(updater.newVersion ?? "")?"
+        alert.informativeText = "You have version \(AppVersion.number). AutoShare closes and opens again when the update is installed. It takes a few seconds."
+        alert.addButton(withTitle: "Update and Restart")
+        alert.addButton(withTitle: "Not Now")
+        NSApp.activate()
+        return alert.runModal() == .alertFirstButtonReturn
+    }
+
+    // The version is saved at every start, so we can see when it has changed.
+    private func noticeUpdate() {
+        let lastVersion = UserDefaults.standard.string(forKey: "lastVersion")
+        if let lastVersion, lastVersion != AppVersion.number {
+            updater.wasJustUpdated = true
+        }
+        UserDefaults.standard.set(AppVersion.number, forKey: "lastVersion")
+    }
+
+    // Moves this app to the Applications folder, or opens the one that is already there.
+    private func offerToMove() {
+        let alert = NSAlert()
+        alert.messageText = "Open AutoShare from the Applications folder?"
+        alert.informativeText = "This copy was opened from Downloads and can't update itself. AutoShare will be put in Applications if it isn't there, and opened again."
+        alert.addButton(withTitle: "Open from Applications")
+        alert.addButton(withTitle: "Not Now")
+        NSApp.activate()
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        do {
+            updater.restart(opening: try AppLocation.moveToApplications())
+        } catch {
+            showMessage("Couldn't move AutoShare", error.localizedDescription)
         }
     }
 

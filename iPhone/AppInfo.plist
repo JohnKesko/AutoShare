@@ -12,6 +12,9 @@
     <key>CFBundleVersion</key><string>$(MARKETING_VERSION)</string>
     <key>NSLocalNetworkUsageDescription</key>
     <string>AutoShare uses the local network so that other computers can download the files you choose to share.</string>
+    <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
+    <!-- Answers Apple's question about encryption: the app doesn't use any. -->
+    <key>ITSAppUsesNonExemptEncryption</key><false/>
     <key>LSRequiresIPhoneOS</key><true/>
     <key>UILaunchScreen</key><dict/>
     <key>UISupportedInterfaceOrientations</key>

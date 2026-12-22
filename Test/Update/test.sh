@@ -5,9 +5,10 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 certificate="Developer ID Application"
 id="app.autoshare.updatetest"
-ours="identifier \"$id\" and anchor apple generic and certificate leaf[subject.OU] = \"G7HV694Z5R\""
+newid="app.autoshare.updatetest2"
+ours="(identifier \"$id\" or identifier \"$newid\") and anchor apple generic and certificate leaf[subject.OU] = \"G7HV694Z5R\""
 
-swiftc -swift-version 5 Test/Update/main.swift Mac/Updater.swift Shared/AppVersion.swift -o "$work/program" || exit 1
+swiftc -swift-version 5 Test/Update/main.swift Mac/Updater.swift Mac/AppLocation.swift Shared/AppVersion.swift -o "$work/program" || exit 1
 
 # make_app <folder> <version> <certificate>
 make_app() {
@@ -37,6 +38,12 @@ run_test() {
 
 make_app "$work/correct/new" 1.10 "$certificate"
 run_test correct "installed" 1.10 1.10 "$ours"
+
+id=$newid make_app "$work/new-id/new" 1.10 "$certificate"
+run_test new-id "installed" 1.10 1.10 "$ours"
+
+id="app.somebody.else" make_app "$work/other-app/new" 1.10 "$certificate"
+run_test other-app "refused: The download isn't signed" 1.9 1.10 "$ours"
 
 make_app "$work/unsigned/new" 1.10 -
 run_test unsigned "refused: The download isn't signed" 1.9 1.10 "$ours"

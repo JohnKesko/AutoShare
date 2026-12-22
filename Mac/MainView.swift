@@ -19,7 +19,7 @@ struct MainView: View {
             Divider()
             bottomBar
         }
-        .frame(width: 480, height: server.items.isEmpty ? 220 : 460)
+        .frame(width: 480, height: server.items.isEmpty ? 250 : 460)
         .tint(.brand)
         .dropDestination(for: URL.self) { files, _ in
             guard !server.isDownloading else { return false }
@@ -58,9 +58,14 @@ struct MainView: View {
             Spacer()
             if !server.items.isEmpty {
                 Button("Stop Sharing") { server.stop() }
+            } else if updater.isInstalling {
+                ProgressView().controlSize(.small)
+                Text("Updating…")
             } else if let version = updater.newVersion {
                 Button("Update to \(version)", action: installUpdate)
-                    .disabled(updater.isInstalling)
+            } else if updater.wasJustUpdated {
+                Label("Updated to \(AppVersion.number)", systemImage: "checkmark.circle.fill")
+                    .foregroundStyle(.green)
             }
         }
         .padding(.horizontal, 16)

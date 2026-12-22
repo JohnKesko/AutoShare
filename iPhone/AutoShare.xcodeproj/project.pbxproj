@@ -35,9 +35,9 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		A50000000000000000000099 /* Version.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Version.xcconfig; path = ../Version.xcconfig; sourceTree = SOURCE_ROOT; };
 		A50000000000000000000002 /* AutoShareExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = AutoShareExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		A50000000000000000000008 /* AutoShare.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AutoShare.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A50000000000000000000099 /* Version.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Version.xcconfig; path = ../Version.xcconfig; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -99,7 +99,16 @@
 				A5000000000000000000000B /* Share */,
 				A5000000000000000000000C /* Shared */,
 				A5000000000000000000000D /* Products */,
+				E1D8B8BD30DAA3BC00F036E9 /* Recovered References */,
 			);
+			sourceTree = "<group>";
+		};
+		E1D8B8BD30DAA3BC00F036E9 /* Recovered References */ = {
+			isa = PBXGroup;
+			children = (
+				A50000000000000000000099 /* Version.xcconfig */,
+			);
+			name = "Recovered References";
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -267,7 +276,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.keskolabs.autoshare.ios;
+				PRODUCT_BUNDLE_IDENTIFIER = com.keskolabs.autoshare;
 			};
 			name = Debug;
 		};
@@ -283,7 +292,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.keskolabs.autoshare.ios;
+				PRODUCT_BUNDLE_IDENTIFIER = com.keskolabs.autoshare;
 			};
 			name = Release;
 		};
@@ -298,7 +307,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.keskolabs.autoshare.ios.share;
+				PRODUCT_BUNDLE_IDENTIFIER = com.keskolabs.autoshare.share;
 				SKIP_INSTALL = YES;
 			};
 			name = Debug;
@@ -314,7 +323,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.keskolabs.autoshare.ios.share;
+				PRODUCT_BUNDLE_IDENTIFIER = com.keskolabs.autoshare.share;
 				SKIP_INSTALL = YES;
 			};
 			name = Release;

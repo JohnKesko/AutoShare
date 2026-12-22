@@ -28,9 +28,10 @@ struct MenuBarItems: View {
 
         Divider()
         Text("Version \(AppVersion.number)")
-        if let version = updater.newVersion {
+        if updater.isInstalling {
+            Text("Updating…")
+        } else if let version = updater.newVersion {
             Button("Update to \(version)…") { appDelegate.installUpdate() }
-                .disabled(updater.isInstalling)
         } else {
             Button("Check for Updates…") { appDelegate.checkForUpdates() }
         }

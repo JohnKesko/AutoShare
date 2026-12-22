@@ -6,12 +6,14 @@ import Security
 final class Updater: ObservableObject {
     @Published var newVersion: String?
     @Published var isInstalling = false
+    @Published var wasJustUpdated = false
 
     private nonisolated static let latestRelease = URL(string: "https://api.github.com/repos/JohnKesko/AutoShare/releases/latest")!
 
     // A new version must be AutoShare, signed by us and approved by Apple.
+    // The app changes its id from the first to the second one after version 1.2.
     nonisolated static let ourSignature = """
-        identifier "app.autoshare.mac" and anchor apple generic \
+        (identifier "app.autoshare.mac" or identifier "com.keskolabs.autoshare") and anchor apple generic \
         and certificate leaf[subject.OU] = "G7HV694Z5R" and notarized
         """
 
@@ -76,20 +78,18 @@ final class Updater: ObservableObject {
         guard hasRequiredSignature(newApp) else { throw UpdateError.wrongSignature }
 
         // Stops someone from offering an old version, with old faults, as a new one.
-        let info = NSDictionary(contentsOf: newApp.appendingPathComponent("Contents/Info.plist"))
-        let version = info?["CFBundleShortVersionString"] as? String ?? ""
-        guard Updater.isNewer(version) else { throw UpdateError.notNewer }
+        guard Updater.isNewer(AppLocation.version(of: newApp)) else { throw UpdateError.notNewer }
 
         _ = try files.replaceItemAt(thisApp, withItemAt: newApp)
     }
 
     // Waits until this app has closed, and then opens the new one.
-    func restart() {
+    func restart(opening app: URL = Bundle.main.bundleURL) {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/bin/sh")
         process.arguments = [
             "-c", "while kill -0 $0 2>/dev/null; do sleep 0.2; done; open \"$1\"",
-            String(ProcessInfo.processInfo.processIdentifier), Bundle.main.bundlePath
+            String(ProcessInfo.processInfo.processIdentifier), app.path
         ]
         try? process.run()
         NSApp.terminate(nil)
@@ -142,7 +142,7 @@ enum UpdateError: LocalizedError {
         case .damaged: return "The download was damaged. Try again."
         case .wrongSignature: return "The download isn't signed by the developer of AutoShare, so it wasn't installed."
         case .notNewer: return "The download isn't newer than this version, so it wasn't installed."
-        case .cannotReplace: return "AutoShare can't be replaced where it is now. Move it to the Applications folder and open it from there."
+        case .cannotReplace: return "You opened a copy outside the Applications folder. Quit AutoShare, then open the one in Applications."
         }
     }
 }
