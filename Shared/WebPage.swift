@@ -78,7 +78,7 @@ enum WebPage {
             <body>
             <header>\(logo)<strong>AutoShare</strong></header>
             \(content)
-            <footer>Files come directly from the sharing device over your local network. The connection is not encrypted.</footer>
+            <footer>Files come directly from the sharing device over your local network. The connection is not encrypted.<br>AutoShare \(AppVersion.number)</footer>
             </body>
             </html>
             """

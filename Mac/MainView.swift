@@ -2,8 +2,10 @@ import SwiftUI
 
 struct MainView: View {
     @ObservedObject var server: FileServer
+    @ObservedObject var updater: Updater
     let chooseFiles: () -> Void
     let send: ([URL]) -> Void
+    let installUpdate: () -> Void
 
     @State private var isDraggingOver = false
 
@@ -47,12 +49,18 @@ struct MainView: View {
 
     private var bottomBar: some View {
         HStack {
-            Text("Files are sent directly over your local network, without encryption.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Files are sent directly over your local network, without encryption.")
+                Text("Version \(AppVersion.number)")
+            }
+            .font(.caption)
+            .foregroundStyle(.secondary)
             Spacer()
             if !server.items.isEmpty {
                 Button("Stop Sharing") { server.stop() }
+            } else if let version = updater.newVersion {
+                Button("Update to \(version)", action: installUpdate)
+                    .disabled(updater.isInstalling)
             }
         }
         .padding(.horizontal, 16)

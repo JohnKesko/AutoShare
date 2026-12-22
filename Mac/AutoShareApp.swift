@@ -6,13 +6,14 @@ struct AutoShareApp: App {
 
     var body: some Scene {
         MenuBarExtra("AutoShare", systemImage: "paperplane") {
-            MenuBarItems(server: appDelegate.server, appDelegate: appDelegate)
+            MenuBarItems(server: appDelegate.server, updater: appDelegate.updater, appDelegate: appDelegate)
         }
     }
 }
 
 struct MenuBarItems: View {
     @ObservedObject var server: FileServer
+    @ObservedObject var updater: Updater
     let appDelegate: AppDelegate
 
     var body: some View {
@@ -25,6 +26,14 @@ struct MenuBarItems: View {
             Button("Stop Sharing") { server.stop() }
         }
 
+        Divider()
+        Text("Version \(AppVersion.number)")
+        if let version = updater.newVersion {
+            Button("Update to \(version)…") { appDelegate.installUpdate() }
+                .disabled(updater.isInstalling)
+        } else {
+            Button("Check for Updates…") { appDelegate.checkForUpdates() }
+        }
         Divider()
         Button("Quit AutoShare") { NSApp.terminate(nil) }
     }

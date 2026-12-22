@@ -62,6 +62,10 @@ struct HomeView: View {
                 LabeledContent("Encryption", value: "Off")
             }
 
+            Section("About") {
+                LabeledContent("Version", value: AppVersion.number)
+            }
+
             let text = problem.isEmpty ? server.message : problem
             if !text.isEmpty {
                 Section { Text(text) }

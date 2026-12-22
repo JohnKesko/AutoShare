@@ -3,12 +3,15 @@ import SwiftUI
 
 // Every way to send a file ends up here: the window, the menu bar,
 // the right-click menu and the Share menu.
+@MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let server = FileServer()
+    lazy var updater = Updater()
     private var window: NSWindow?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.servicesProvider = self
+        updater.checkEveryDay()
         showWindow()
     }
 
@@ -45,9 +48,56 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         showWindow()
     }
 
+    // MARK: Updates
+
+    func checkForUpdates() {
+        Task {
+            do {
+                try await updater.check()
+                if updater.newVersion == nil {
+                    showMessage("AutoShare is up to date", "You have version \(AppVersion.number).")
+                } else {
+                    installUpdate()
+                }
+            } catch {
+                showMessage("Couldn't check for updates", error.localizedDescription)
+            }
+        }
+    }
+
+    func installUpdate() {
+        guard server.items.isEmpty else {
+            showMessage("AutoShare is sharing right now", "Stop sharing, then update.")
+            return
+        }
+        Task {
+            do {
+                try await updater.install()
+                // Something may have been shared while the update was downloading.
+                if server.items.isEmpty {
+                    updater.restart()
+                } else {
+                    showMessage("The update is installed", "It starts the next time you open AutoShare.")
+                }
+            } catch {
+                showMessage("Couldn't update AutoShare", error.localizedDescription)
+            }
+        }
+    }
+
+    private func showMessage(_ title: String, _ text: String) {
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = text
+        NSApp.activate()
+        alert.runModal()
+    }
+
+    // MARK: The window
+
     func showWindow() {
         if window == nil {
-            let content = MainView(server: server, chooseFiles: chooseFiles, send: send)
+            let content = MainView(server: server, updater: updater, chooseFiles: chooseFiles, send: send, installUpdate: installUpdate)
             let newWindow = NSWindow(contentViewController: NSHostingController(rootView: content))
             newWindow.title = "AutoShare"
             newWindow.styleMask = [.titled, .closable, .miniaturizable]

@@ -8,8 +8,8 @@
     <key>CFBundleDisplayName</key><string>AutoShare</string>
     <key>CFBundleDevelopmentRegion</key><string>en</string>
     <key>CFBundlePackageType</key><string>$(PRODUCT_BUNDLE_PACKAGE_TYPE)</string>
-    <key>CFBundleShortVersionString</key><string>0.1</string>
-    <key>CFBundleVersion</key><string>1</string>
+    <key>CFBundleShortVersionString</key><string>$(MARKETING_VERSION)</string>
+    <key>CFBundleVersion</key><string>$(MARKETING_VERSION)</string>
     <key>NSLocalNetworkUsageDescription</key>
     <string>AutoShare uses the local network so that other computers can download the files you choose to share.</string>
     <key>NSExtension</key>
