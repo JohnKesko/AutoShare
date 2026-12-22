@@ -1,17 +1,28 @@
 import Foundation
 
-// One file or folder inside a zip file.
+// One file, folder or link inside a zip file.
 // The order and size of every number is decided by the zip format.
 struct ZipEntry {
     static let max16: UInt64 = 0xFFFF
     static let max32: UInt64 = 0xFFFF_FFFF
 
     var path: String
-    let file: URL?      // nil for a folder
+    let kind: Kind
+    let file: URL?          // only for files and programs
+    let linkTarget: Data?   // only for links: the path the link points to
     let size: UInt64
     let date: Date
     var start: UInt64 = 0
     var checksum: UInt32 = 0
+
+    // Mac and Linux read these numbers to know what the entry is and if it can be started.
+    // Windows ignores them.
+    enum Kind: UInt64 {
+        case file = 0o100644
+        case program = 0o100755
+        case folder = 0o040755
+        case link = 0o120755
+    }
 
     // Placed right before the file.
     func header() -> Data {
@@ -36,12 +47,12 @@ struct ZipEntry {
         let name = Data(path.utf8)
         var data = Data()
         data.add32(0x02014b50)
-        data.add16(45)
+        data.add16(3 * 256 + 45)        // 3 means that "kind" below is filled in
         addCommonPart(to: &data, isLarge: isLarge)
         data.add16(UInt64(name.count))
         data.add16(isLarge ? 28 : 0)
         data.add16(0); data.add16(0); data.add16(0)
-        data.add32(file == nil ? 0x10 : 0)      // 0x10 means folder
+        data.add32(kind.rawValue * 65536 + (kind == .folder ? 0x10 : 0))   // 0x10 means folder on Windows
         data.add32(isLarge ? ZipEntry.max32 : start)
         data.append(name)
         if isLarge {

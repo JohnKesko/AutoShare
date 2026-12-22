@@ -15,6 +15,7 @@ final class ZipDownload: Download {
     private var entries: [ZipEntry]
     private var nextEntry = 0
     private var currentFile: FileDownload?
+    private var currentLink: Data?
     private var isListSent = false
     private let listStart: UInt64
 
@@ -43,6 +44,10 @@ final class ZipDownload: Download {
             return part
         }
         currentFile = nil
+        if let link = currentLink {
+            currentLink = nil
+            return link
+        }
 
         if nextEntry < entries.count {
             let index = nextEntry
@@ -52,6 +57,10 @@ final class ZipDownload: Download {
                 let download = try FileDownload(file: file)
                 guard download.size == entries[index].size else { throw DownloadError.fileChanged }
                 currentFile = download
+            }
+            if let link = entries[index].linkTarget {
+                entries[index].checksum = ZipDownload.checksum(of: link, startingWith: 0)
+                currentLink = link
             }
             return entries[index].header()
         }
@@ -66,14 +75,14 @@ final class ZipDownload: Download {
     // MARK: Find the files
 
     private static let wantedValues: Set<URLResourceKey> = [
-        .isDirectoryKey, .isRegularFileKey, .fileSizeKey, .contentModificationDateKey
+        .isDirectoryKey, .isRegularFileKey, .isSymbolicLinkKey, .isExecutableKey, .fileSizeKey, .contentModificationDateKey
     ]
 
     private static func addEntries(for item: URL, to entries: inout [ZipEntry]) throws {
         let topName = item.lastPathComponent
         guard let topEntry = try makeEntry(for: item, path: topName) else { return }
         entries.append(topEntry)
-        guard topEntry.file == nil else { return }
+        guard topEntry.kind == .folder else { return }
 
         // Stop if a folder can't be opened, so no files are left out without anyone noticing.
         var problem: Error?
@@ -96,16 +105,25 @@ final class ZipDownload: Download {
         if let problem { throw problem }
     }
 
-    // Returns nil for things that are neither files nor folders, such as links.
+    // Returns nil for things that should be left out.
     private static func makeEntry(for url: URL, path: String) throws -> ZipEntry? {
         let values = try url.resourceValues(forKeys: wantedValues)
-        let isFolder = values.isDirectory == true
-        guard isFolder || values.isRegularFile == true else { return nil }
+        let date = values.contentModificationDate ?? Date()
+        let safePath = windowsSafe(path)
 
-        return ZipEntry(path: windowsSafe(path) + (isFolder ? "/" : ""),
-                        file: isFolder ? nil : url,
-                        size: isFolder ? 0 : UInt64(values.fileSize ?? 0),
-                        date: values.contentModificationDate ?? Date())
+        if values.isDirectory == true {
+            return ZipEntry(path: safePath + "/", kind: .folder, file: nil, linkTarget: nil, size: 0, date: date)
+        }
+        if values.isRegularFile == true {
+            let kind: ZipEntry.Kind = values.isExecutable == true ? .program : .file
+            return ZipEntry(path: safePath, kind: kind, file: url, linkTarget: nil, size: UInt64(values.fileSize ?? 0), date: date)
+        }
+        // Mac apps need the links inside them. Other links are left out, since Windows can't use them.
+        if values.isSymbolicLink == true && path.contains(".app/") {
+            let target = Data(try FileManager.default.destinationOfSymbolicLink(atPath: url.path).utf8)
+            return ZipEntry(path: safePath, kind: .link, file: nil, linkTarget: target, size: UInt64(target.count), date: date)
+        }
+        return nil
     }
 
     // Windows doesn't allow these characters in file names.
@@ -132,18 +150,23 @@ final class ZipDownload: Download {
     // The computer that unpacks the file uses this number to check that nothing was damaged.
     private static func checksum(of file: URL) throws -> UInt32 {
         let download = try FileDownload(file: file)
-        var result = crc32(0, nil, 0)
+        var result: UInt32 = 0
         var isDone = false
         while !isDone {
             try autoreleasepool {
                 if let part = try download.nextPart() {
-                    result = part.withUnsafeBytes {
-                        crc32(result, $0.bindMemory(to: UInt8.self).baseAddress, UInt32(part.count))
-                    }
+                    result = checksum(of: part, startingWith: result)
                 } else {
                     isDone = true
                 }
             }
+        }
+        return result
+    }
+
+    private static func checksum(of data: Data, startingWith start: UInt32) -> UInt32 {
+        let result = data.withUnsafeBytes {
+            crc32(uLong(start), $0.bindMemory(to: UInt8.self).baseAddress, UInt32(data.count))
         }
         return UInt32(result)
     }
