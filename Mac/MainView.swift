@@ -19,7 +19,7 @@ struct MainView: View {
             Divider()
             bottomBar
         }
-        .frame(width: 480, height: server.items.isEmpty ? 250 : 460)
+        .frame(width: 480, height: server.items.isEmpty ? 250 : 620)
         .tint(.brand)
         .dropDestination(for: URL.self) { files, _ in
             guard !server.isDownloading else { return false }

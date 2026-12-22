@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleExecutable</key><string>AutoShare</string>
-    <key>CFBundleIdentifier</key><string>app.autoshare.mac</string>
+    <key>CFBundleIdentifier</key><string>com.keskolabs.autoshare</string>
     <key>CFBundleName</key><string>AutoShare</string>
     <key>CFBundleDisplayName</key><string>AutoShare</string>
     <key>CFBundleDevelopmentRegion</key><string>en</string>

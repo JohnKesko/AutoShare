@@ -54,11 +54,14 @@ struct HomeView: View {
             } header: {
                 Text("New share")
             } footer: {
-                Text("Any computer on the same network can download the items with an access code.")
+                Text("Any device on the same network, or on your Personal Hotspot, can download the items with an access code.")
             }
 
             Section("Network") {
-                LabeledContent("Address", value: LocalNetwork.addresses().first ?? "Not connected")
+                // Looks again every other second, because the network can change.
+                TimelineView(.periodic(from: .now, by: 2)) { _ in
+                    LabeledContent("Address", value: LocalNetwork.addresses().first ?? "Not connected")
+                }
                 LabeledContent("Encryption", value: "Off")
             }
 

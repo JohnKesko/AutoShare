@@ -22,6 +22,10 @@ final class FileServer: ObservableObject {
     private var connections: [NWConnection] = []
     private var wrongCodes = 0
     private var stopTimer: Timer?
+    private var addressTimer: Timer?
+
+    private let waitingText = "Waiting for a download"
+    private let noNetworkText = "No network. Connect to Wi-Fi or turn on Personal Hotspot."
 
     // Sharing stops by itself after this many seconds, in case the user forgets.
     private let sharingTime: TimeInterval
@@ -43,10 +47,14 @@ final class FileServer: ObservableObject {
         code = String(format: "%06d", Int.random(in: 0...999_999))
         wrongCodes = 0
         progress = 0
-        message = "Waiting for a download"
+        message = waitingText
         stopTime = Date().addingTimeInterval(sharingTime)
         stopTimer = Timer.scheduledTimer(withTimeInterval: sharingTime, repeats: false) { [weak self] _ in
             self?.stopIfTimeIsUp()
+        }
+        // The address can change while sharing, for example when someone joins the hotspot.
+        addressTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
+            self?.updateAddresses()
         }
 
         if listener == nil {
@@ -101,6 +109,8 @@ final class FileServer: ObservableObject {
         items = []
         stopTimer?.invalidate()
         stopTimer = nil
+        addressTimer?.invalidate()
+        addressTimer = nil
         stopTime = nil
         code = ""
         addresses = []
@@ -150,9 +160,14 @@ final class FileServer: ObservableObject {
 
     private func updateAddresses() {
         guard !items.isEmpty else { return }
-        addresses = LocalNetwork.addresses().map { "http://\($0):\(port)" }
-        if addresses.isEmpty {
-            message = "No network. Connect to Wi-Fi, then share again."
+        let newAddresses = LocalNetwork.addresses().map { "http://\($0):\(port)" }
+        if newAddresses != addresses {
+            addresses = newAddresses
+        }
+        if addresses.isEmpty && message == waitingText {
+            message = noNetworkText
+        } else if !addresses.isEmpty && message == noNetworkText {
+            message = waitingText
         }
     }
 

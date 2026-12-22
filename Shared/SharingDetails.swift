@@ -20,6 +20,9 @@ struct SharingDetails: View {
     var body: some View {
         Form {
             Section {
+                if let address = server.addresses.first {
+                    QRCode(address: address).frame(maxWidth: .infinity)
+                }
                 ForEach(server.addresses, id: \.self) { address in
                     LabeledContent("Address") {
                         Text(address).foregroundStyle(.primary).textSelection(.enabled)
@@ -33,7 +36,7 @@ struct SharingDetails: View {
             } header: {
                 Text("Access")
             } footer: {
-                Text("Open the address in a browser on the other computer, then enter the code.")
+                Text("Scan the QR code, or open the address in a browser on the other device. Then enter the access code.")
             }
 
             Section("Status") {
