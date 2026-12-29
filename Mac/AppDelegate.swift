@@ -16,7 +16,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         updater.checkEveryDay()
         noticeUpdate()
-        showWindow()
+        // The app starts quietly in the menu bar. The window only shows that an update is done.
+        if updater.wasJustUpdated {
+            showWindow()
+        }
     }
 
     // The app was opened again while already running.
